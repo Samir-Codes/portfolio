@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS `login_attempts` (
 
 INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_value`) VALUES
   -- General
-  ('logo_text', 'Monirul Islam Samir'),
+  ('logo_text', 'My Portfolio'),
   ('site_title', 'Monirul Islam Samir | Student & Aspiring Full-Stack Web Developer'),
   ('meta_description', 'Portfolio of Monirul Islam Samir, a student and aspiring full-stack web developer building practical web applications with PHP and MySQL.'),
   ('footer_copyright', '© 2026 Monirul Islam Samir. All rights reserved.'),

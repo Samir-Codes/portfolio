@@ -40,7 +40,7 @@ function e(?string $value): string
 function default_site_settings(): array
 {
     return [
-        'logo_text'         => 'Monirul Islam Samir',
+        'logo_text'         => 'My Portfolio',
         'site_title'        => 'Monirul Islam Samir | Student & Aspiring Full-Stack Web Developer',
         'meta_description'  => 'Portfolio of Monirul Islam Samir, a student and aspiring full-stack web developer.',
         'footer_copyright'  => '© 2026 Monirul Islam Samir. All rights reserved.',
