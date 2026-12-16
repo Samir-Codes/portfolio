@@ -114,8 +114,11 @@ function start_secure_session(): void
         return;
     }
 
+    // Detect HTTPS directly or behind an edge reverse proxy (such as Wasmer Edge)
     $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['SERVER_PORT'] ?? null) == 443);
+        || (($_SERVER['SERVER_PORT'] ?? null) == 443)
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on');
 
     $cookie_path = parse_url(BASE_URL, PHP_URL_PATH) ?: '/';
 

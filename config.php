@@ -14,32 +14,52 @@ if (basename($_SERVER['PHP_SELF'] ?? '') === 'config.php') {
 }
 
 /**
- * Helper to read an environment variable with a fallback default.
- * Checks getenv(), $_ENV, and $_SERVER so it works across different PHP hosts.
+ * Helper to read the first non-empty environment variable from a list of keys.
+ * Checks getenv(), $_ENV, and $_SERVER so it works across Wasmer and other hosts.
  */
-function env_value(string $key, string $default = ''): string
+function env_first(array $keys, string $default = ''): string
 {
-    $val = getenv($key);
-    if ($val !== false && $val !== '') {
-        return (string)$val;
-    }
-    if (!empty($_ENV[$key])) {
-        return (string)$_ENV[$key];
-    }
-    if (!empty($_SERVER[$key])) {
-        return (string)$_SERVER[$key];
+    foreach ($keys as $key) {
+        $val = getenv($key);
+        if ($val !== false && $val !== '') {
+            return (string)$val;
+        }
+        if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+            return (string)$_ENV[$key];
+        }
+        if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
+            return (string)$_SERVER[$key];
+        }
     }
     return $default;
 }
 
+// Optional DATABASE_URL support (e.g., mysql://user:pass@host:3306/dbname)
+$db_url_parts = [];
+$database_url = env_first(['DATABASE_URL']);
+if ($database_url !== '') {
+    $parsed = parse_url($database_url);
+    if (is_array($parsed)) {
+        $db_url_parts = [
+            'host' => $parsed['host'] ?? '',
+            'port' => isset($parsed['port']) ? (string)$parsed['port'] : '',
+            'name' => isset($parsed['path']) ? ltrim($parsed['path'], '/') : '',
+            'user' => isset($parsed['user']) ? urldecode($parsed['user']) : '',
+            'pass' => isset($parsed['pass']) ? urldecode($parsed['pass']) : '',
+        ];
+    }
+}
+
 // -----------------------------------------------------------------------------
-// 1. Database Connection Settings (Env vars first, XAMPP/Laragon fallbacks)
+// 1. Database Connection Settings
+//    Supports Wasmer's auto-injected DB_HOST, DB_PORT, DB_NAME, DB_USERNAME,
+//    DB_PASSWORD, plus DB_USER/DB_PASS/DATABASE_URL, with local XAMPP fallbacks.
 // -----------------------------------------------------------------------------
-define('DB_HOST', env_value('DB_HOST', '127.0.0.1'));
-define('DB_PORT', env_value('DB_PORT', '3306'));
-define('DB_NAME', env_value('DB_NAME', 'portfolio_db'));
-define('DB_USER', env_value('DB_USER', 'root'));
-define('DB_PASS', env_value('DB_PASS', ''));
+define('DB_HOST', env_first(['DB_HOST'], $db_url_parts['host'] ?? '') ?: '127.0.0.1');
+define('DB_PORT', env_first(['DB_PORT'], $db_url_parts['port'] ?? '') ?: '3306');
+define('DB_NAME', env_first(['DB_NAME'], $db_url_parts['name'] ?? '') ?: 'portfolio_db');
+define('DB_USER', env_first(['DB_USERNAME', 'DB_USER'], $db_url_parts['user'] ?? '') ?: 'root');
+define('DB_PASS', env_first(['DB_PASSWORD', 'DB_PASS'], $db_url_parts['pass'] ?? ''));
 define('DB_CHARSET', 'utf8mb4');
 
 // -----------------------------------------------------------------------------
@@ -53,7 +73,7 @@ define('ROOT_PATH', __DIR__);
  */
 function detect_base_url(): string
 {
-    $override = env_value('BASE_URL', '');
+    $override = env_first(['BASE_URL']);
     if ($override !== '') {
         $trimmed = rtrim($override, '/') . '/';
         return str_starts_with($trimmed, 'http') ? $trimmed : '/' . ltrim($trimmed, '/');
